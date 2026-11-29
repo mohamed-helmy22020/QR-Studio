@@ -10,10 +10,28 @@ and no tracking. Generated images never leave the device.
 ![Styling](https://img.shields.io/badge/styles-Tailwind%20CSS%204-0ea5e9)
 ![QR engine](https://img.shields.io/badge/QR-qr--code--styling%201.9-111827)
 
-**Contents:** [Quick start](#quick-start) · [Features](#features) ·
-[Project structure](#project-structure) · [How it works](#how-it-works) ·
-[Privacy by design](#privacy-by-design) · [Static hosting](#static-hosting) ·
-[Browser support](#browser-support)
+**Contents:** [Preview](#preview) · [Quick start](#quick-start) ·
+[Features](#features) · [Project structure](#project-structure) ·
+[How it works](#how-it-works) · [Privacy by design](#privacy-by-design) ·
+[Static hosting](#static-hosting) · [Browser support](#browser-support)
+
+---
+
+## Preview
+
+The editor with a live QR preview in both UI themes:
+
+| Light theme | Dark theme |
+| :---: | :---: |
+| ![QR Studio in light theme](docs/screenshots/app-light.png) | ![QR Studio in dark theme](docs/screenshots/app-dark.png) |
+
+Styling controls — colors, dot and corner shapes, logo and frame:
+
+![Colors, dots, logo and frame controls](docs/screenshots/styling-controls.png)
+
+Export and configuration tools:
+
+![Output and configuration tools](docs/screenshots/output-and-sharing.png)
 
 ---
 
