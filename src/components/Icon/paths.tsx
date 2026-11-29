@@ -1,22 +1,8 @@
 import type { ReactNode } from 'react'
+import type { IconName } from './names'
 
-export type IconName =
-  | 'sun'
-  | 'moon'
-  | 'download'
-  | 'copy'
-  | 'trash'
-  | 'upload'
-  | 'reset'
-  | 'check'
-  | 'alert'
-  | 'qr'
-  | 'json'
-  | 'sparkles'
-  | 'image'
-  | 'link'
-
-const PATHS: Record<IconName, ReactNode> = {
+/** Inline SVG shapes; no icon library or remote assets. */
+export const PATHS: Record<IconName, ReactNode> = {
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />
@@ -91,27 +77,4 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
     </>
   ),
-}
-
-interface IconProps {
-  name: IconName
-  className?: string
-}
-
-export function Icon({ name, className = 'h-4 w-4' }: IconProps) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      {PATHS[name]}
-    </svg>
-  )
 }

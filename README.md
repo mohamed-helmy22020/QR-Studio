@@ -103,52 +103,76 @@ favicon. No server code, no runtime environment variables, no API keys.
 
 ```
 src/
-  App.tsx                 app shell: state, persistence, export actions, layout
+  App.tsx                 composition only: hooks + page layout
   types.ts                shared config types
   components/
     Header.tsx            brand + theme toggle
-    Preview.tsx           live preview, frame wrapper, risk notices
+    Preview.tsx           preview shell
+    preview/              QR instance lifecycle, frame, empty state, warnings
+    AppIntro.tsx          value proposition above the grid
+    AppFooter.tsx         privacy promise
     PresetBar.tsx         one-click styles
+    presets/              one swatch card per preset
     ContentSection.tsx    content card shell + clear action
-    ContentEditor.tsx     text/template mode switch, generated payload
+    ContentEditor.tsx     text/template mode switch
+    content/              template-change hook, generated payload + text editor
     TemplatePicker.tsx    content-type buttons
     TemplateForm.tsx      guided template fields
-    ColorsSection.tsx     colors + gradient
-    DotsSection.tsx       dot/corner shape controls
-    LogoSection.tsx       upload, validation, sizing
-    FrameSection.tsx      frame + label controls
-    OutputSection.tsx     size, EC level, export buttons
+    template/             one component per template field type
+    ColorsSection.tsx     colors shell
+    colors/               gradient controls
+    DotsSection.tsx       dots shell
+    dots/                 corner controls + option lists
+    LogoSection.tsx       upload validation shell
+    logo/                 logo preview, controls, empty state
+    FrameSection.tsx      frame shell
+    frame/                label controls + options
+    OutputSection.tsx     output shell
+    output/               size input, controls, export buttons
     ConfigTools.tsx       JSON copy/load, share links, reset
-    ui.tsx                shared fields, buttons, alerts
-    Icon.tsx              inline icon set (no icon library)
+    config/               import/copy hooks + button row
+    ui/                   one primitive per file + index.ts barrel
+    Icon/                 inline icon set (no icon library)
     Toast.tsx             transient feedback
   hooks/
     useDebouncedValue.ts  generic debounce hook
+    useToast.ts           transient messages
+    useTheme.ts           UI theme + persistence
+    useConfigState.ts     config patches + debounced save
+    useQrExport.ts        PNG/SVG/clipboard image actions
+    useClipboardConfig.ts config JSON + share links
+    useSharedStyle.ts     one-time share-link import
   lib/
     content.ts            content length limit and helpers
+    color.ts              hex color validation for editable fields
+    logo.ts               logo file validation + data URL reading
     templates/            Wi-Fi, vCard, email, SMS, geo, event payload builders
-    defaults.ts           default config + presets
-    qr.ts                 QR options, frame geometry, PNG/SVG render + downloads
-    share.ts              compressed share-link encoding/decoding
-    config.ts             validation/normalization, contrast and logo risk checks
+    defaults/             default config, inline brand logo, one preset per file
+    qr/                   geometry, options, PNG/SVG render, download, clipboard
+    share/                compressed share-link encoding/decoding
+    config/               validation/normalization, contrast, logo risk
     storage.ts            localStorage helpers with graceful fallbacks
     cx.ts                 className helper
   index.css               Tailwind import, design tokens, light/dark variables
+scripts/
+  check-module-size.mjs   enforces the 100-line-per-module rule
 ```
 
 Design and code-organization rules live in [`DESIGN.md`](./DESIGN.md) and
-[`AGENTS.md`](./AGENTS.md).
+[`AGENTS.md`](./AGENTS.md). Every module under `src/` is one concern, one export
+and at most 100 lines; `npm run check:size` fails the build otherwise.
 
 ---
 
 ## How it works
 
 ### Rendering
-`src/lib/qr.ts → buildQROptions()` translates the app config into
+`src/lib/qr/options.ts → buildQROptions()` translates the app config into
 `qr-code-styling` options. Dot/corner colors, gradients, logo size and margins
 are scaled from a 512px reference so the preview and export match at any size.
 
-`Preview.tsx` owns a single `QRCodeStyling` instance and updates it in place.
+`components/preview/useQrPreview.ts` owns a single `QRCodeStyling` instance and
+updates it in place.
 Content is debounced; style changes bypass the debounce. The instance is bound to
 its container node so it is recreated if React remounts the preview (for example
 after clearing the content).
@@ -173,12 +197,13 @@ The library draws the QR artwork only. Frames are composed by the app:
   `ClipboardItem`, with a 15s timeout for browsers that leave the permission
   prompt pending.
 
-`computeFrameLayout()` keeps padding, border, radius and label height
-proportional to the output size (5% padding, 1.8% border, 14% label band), and
-`Preview.tsx` mirrors those values with container query units (`cqw`).
+`lib/qr/geometry.ts → computeFrameLayout()` keeps padding, border, radius and
+label height proportional to the output size (5% padding, 1.8% border, 14%
+label band), and `components/preview/PreviewFrame.tsx` mirrors those values with
+container query units (`cqw`).
 
 ### Share links
-`src/lib/share.ts` builds a style-only payload from the config, serializes it to
+`src/lib/share/build.ts` builds a style-only payload from the config, serializes it to
 JSON, gzips it with the native `CompressionStream` API, and encodes the bytes as
 base64url in the URL hash (`#config=…`). The QR content and template are
 deliberately excluded, so a link can never leak a Wi-Fi password or vCard

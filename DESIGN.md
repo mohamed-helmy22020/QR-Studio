@@ -71,8 +71,8 @@ fields. Section headers carry a one-line description in muted text.
   template are preserved. The helper text spells out that distinction.
 
 Color fields accept `#rgb`/`#rrggbb` text and a native picker. Invalid input is
-marked with `aria-invalid`, a red border and a helper message, and reverts on
-blur.
+marked with `aria-invalid`, a red border and a helper message, and reverts when
+focus leaves the field.
 
 The preview panel uses a checkerboard backdrop to make transparent backgrounds
 visible. A pulsing dot signals the live preview; a pill shows "Framed"/"Bare".
@@ -86,8 +86,9 @@ Everything is expressed relative to a **512px reference** and scaled:
 - logo size: % of QR width; logo margin: px at 512;
 - frame padding: 5% of output; border: 1.8%; label band: 14%; radii 4–6%.
 
-`computeFrameLayout()` (in `src/lib/qr.ts`) is the source of truth for export
-geometry. `Preview.tsx` mirrors it with container-query units
+`computeFrameLayout()` (in `src/lib/qr/geometry.ts`) is the source of truth for
+export geometry. `components/preview/PreviewFrame.tsx` mirrors it with
+container-query units
 (`padding: 5cqw`, `label height: 14cqw`, `border: 1.8cqw`) inside a
 `container-type: inline-size` wrapper, so preview proportions match the export.
 
@@ -136,11 +137,14 @@ network-loaded assets. The Branded preset uses an inline SVG data URL.
 
 ## Code organization rule (for future agents)
 
-**Split code as small as possible.** One file = one responsibility. Extract
-sub-controls into their own components when a section grows past ~150 lines,
-keep pure math/validation in `src/lib/`, and prefer many small typed modules over
-large multi-purpose ones. See `AGENTS.md` for the full rule and the
-non-negotiables.
+**Split code as small as possible.** One exported component or function per
+file, one responsibility per module, and a hard **100-line limit** on every
+`src/**/*.{ts,tsx}` file (enforced by `npm run check:size`). Extract
+sub-controls into their own components as soon as a section handles a second
+concern — not only when it gets long. Keep pure math/validation in `src/lib/`,
+and prefer many small typed modules over large multi-purpose ones. When a module
+becomes a folder, its `index.ts` re-exports the same API so imports stay stable.
+See `AGENTS.md` for the full rule and the non-negotiables.
 
 ## Known limitations
 

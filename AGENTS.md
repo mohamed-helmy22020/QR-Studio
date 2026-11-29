@@ -5,33 +5,46 @@
 QR Studio is a **100% client-side** QR code generator built with React 19, Vite,
 TypeScript and Tailwind CSS v4. QR rendering and styling come from
 `qr-code-styling`; frames are composed by our own canvas/SVG export pipeline in
-`src/lib/qr.ts`. There is no backend, no analytics, no accounts and no runtime
+`src/lib/qr/`. There is no backend, no analytics, no accounts and no runtime
 network access. Settings persist in `localStorage`.
 
 ## Commands
 
 ```bash
-npm run dev      # Vite dev server on http://localhost:5173
-npm run build    # tsc -b && vite build (must pass before finishing)
-npm run preview  # serve dist/
-npm run lint     # oxlint (0 errors expected)
+npm run dev        # Vite dev server on http://localhost:5173
+npm run build      # tsc -b && vite build (must pass before finishing)
+npm run preview    # serve dist/
+npm run lint       # oxlint (0 errors expected)
+npm run check:size # fails if any src .ts/.tsx file exceeds 100 lines
 ```
 
 ## Non-negotiable rules
 
-1. **Keep modules as small as reasonably possible.** This is a hard project
-   convention. Split code aggressively:
-   - one component per file, one concern per module;
-   - aim for < 150 lines per file and treat ~250 as a ceiling that requires a
-     reason;
-   - move pure logic out of components into `src/lib/` (geometry, validation,
-     formatting, storage) and reusable UI into focused components;
-   - split sections further when a file starts handling multiple distinct
-     controls (e.g. extract a `GradientControls` component instead of growing
-     `ColorsSection`);
-   - prefer small typed helpers over long inline blocks;
-   - never add a second responsibility to an existing module just to avoid a new
-     file.
+1. **Split modules aggressively. This is the defining convention of this repo.**
+   - **One exported component or function per file; one concern per module.**
+   - **Hard limit: 100 lines per `src/**/*.{ts,tsx}` file**, comments and blank
+     lines included. `npm run check:size` enforces it — a file at 101 lines is a
+     bug, not a style preference.
+   - Split by responsibility, not just by line count. A 60-line file that mixes
+     validation with formatting still gets split.
+   - If a file you touch is near the limit or gains a second responsibility,
+     **split it in the same change**. Do not defer cleanup to a later commit.
+   - No `utils.ts`, `helpers.ts`, `misc.ts` or grab-bag modules. Name modules
+     after the single thing they do (`pickLogo.ts`, `renderSvg.ts`,
+     `FrameLabel.tsx`).
+   - Pure logic (geometry, validation, formatting, storage, serialization) goes
+     in `src/lib/`; shared UI primitives go in `src/components/ui/`; feature
+     subcomponents go in a lower-case folder such as `src/components/preview/`,
+     `src/components/output/` or `src/components/template/`.
+   - When splitting `foo.ts` into a folder, replace it with `foo/index.ts` that
+     re-exports the same public API. Existing `from './foo'` imports must keep
+     working. `index.ts` files re-export only — no logic in barrels.
+   - Prefer small typed helpers and named constants over long inline blocks or
+     magic numbers/strings.
+   - Existing examples to copy: `components/ui/` (one control per file),
+     `lib/qr/` (geometry, options, PNG, SVG, download, clipboard),
+     `lib/config/` (guards, normalization, contrast), `lib/defaults/presets/`
+     (one preset per file), `hooks/` (one state concern per hook).
 2. **Stay client-only.** Do not add analytics, telemetry, remote fonts, remote
    images, CDN scripts, accounts, or API calls. All assets must be bundled or
    inlined. Logos and config are data URLs only.
@@ -50,24 +63,36 @@ npm run lint     # oxlint (0 errors expected)
 
 ## Architecture map
 
-- `src/App.tsx` — app state, localStorage effects, export actions, layout shell.
-- `src/components/Preview.tsx` — QR instance lifecycle, frame preview, warnings.
-- `src/components/ContentEditor.tsx` — text/template mode switch; template form
-  and payload regeneration. `TemplatePicker.tsx` and `TemplateForm.tsx` hold the
-  content-type buttons and guided fields.
+One directory per concern; every listed module stays under 100 lines.
+
+- `src/App.tsx` — composition only: calls hooks and lays out the page.
+- `src/hooks/` — one state concern per hook: config, toast, theme, QR export,
+  clipboard config, shared-style import, debounce.
+- `src/components/Preview.tsx` — preview shell; `components/preview/` owns the
+  QR instance lifecycle, frame wrapper, empty state and warnings.
+- `src/components/ContentEditor.tsx` — text/template switch; `content/` holds
+  template-change logic and the two textareas; `TemplatePicker.tsx` and
+  `TemplateForm.tsx` hold the content-type buttons and guided fields;
+  `template/` holds one component per field type.
 - `src/lib/templates/` — one module per payload type (Wi-Fi, vCard, email, SMS,
   geo, event) plus definitions and normalization. Builders are pure functions.
-- `src/lib/qr.ts` — QR options, frame geometry, PNG/SVG composition, download and
-  clipboard helpers. All new export math belongs here or in a new focused module.
-- `src/lib/config.ts` — validation/normalization and scannability heuristics.
-- `src/lib/share.ts` — style-only share-link encoding/decoding. Links deliberately
+- `src/lib/qr/` — geometry, qr-code-styling options, PNG/SVG composition,
+  download and clipboard helpers. All new export math belongs here or in a new
+  focused module; `index.ts` is the public API.
+- `src/lib/config/` — guards, validation/normalization, contrast and logo risk
+  checks. `normalizeConfig()` is the untrusted-JSON gate.
+- `src/lib/share/` — style-only share-link encoding/decoding. Links deliberately
   exclude QR content and template so URLs never leak payload data.
-- `src/lib/defaults.ts` — default config, presets, inline brand logo.
+- `src/lib/defaults/` — default config, inline brand logo, one preset per file.
 - `src/lib/content.ts` — content length limit and helpers.
+- `src/lib/color.ts` — hex color validation used by editable color fields.
+- `src/lib/logo.ts` — logo file validation and data-URL reading.
 - `src/lib/storage.ts` — safe localStorage access and quota fallback.
-- `src/components/ui.tsx` — generic inputs/buttons/alerts. If it grows, split it
-  by control type.
-- `src/components/*Section.tsx` — one panel per settings group.
+- `src/components/ui.tsx` is intentionally **a folder**: `components/ui/`
+  contains one primitive per file (`Section`, `Field`, `Button`, `ColorField`, …)
+  and an `index.ts` barrel. Import from `./ui` as before.
+- `src/components/*Section.tsx` — thin panel shells; their distinct controls
+  live in lower-case folders (`colors/`, `dots/`, `frame/`, `logo/`, `output/`).
 
 ## Styling
 
@@ -79,20 +104,24 @@ npm run lint     # oxlint (0 errors expected)
   `dark` variant, not by `prefers-color-scheme` inside components.
 - The QR image theme is independent of the UI theme; never tie QR colors to the
   UI theme.
+- CSS output is generated by scanning source text for class names. Avoid writing
+  class-like words in comments, or unused utilities appear in the bundle.
 
 ## Verification checklist
 
 Before reporting a change as done:
 
 1. `npm run build` passes.
-2. `npm run lint` passes (warnings are acceptable but note them).
-3. Interact with the affected control in the dev preview.
-4. If rendering/export changed, generate a PNG (and SVG when relevant) and
+2. `npm run lint` passes (the three pre-existing `set-state-in-effect` warnings
+   are acceptable but note them).
+3. `npm run check:size` passes. If a file fails, split it before finishing.
+4. Interact with the affected control in the dev preview.
+5. If rendering/export changed, generate a PNG (and SVG when relevant) and
    confirm it decodes to the expected content. A separate QR decoder in dev
    (`npm i --no-save --no-package-lock jsqr`, then load it from the page) works
    well; remove it afterwards.
-5. If sharing changed, round-trip a link and confirm the recipient's content is
+6. If sharing changed, round-trip a link and confirm the recipient's content is
    preserved while the shared style is applied.
-6. Check the 390px layout for horizontal overflow when changing layout.
+7. Check the 390px layout for horizontal overflow when changing layout.
 
 See `DESIGN.md` for visual and interaction design details.
